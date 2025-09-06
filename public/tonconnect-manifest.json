@@ -1,5 +1,5 @@
 {
   "url": "http://localhost:9002",
   "name": "TonRally",
-  "iconUrl": "https://tonrally.web.app/icon.png"
+  "iconUrl": "http://localhost:9002/icon.png"
 }
