@@ -1,7 +1,5 @@
 {
-  "url": "https://your-app-url.com",
+  "url": "https://tonrally.web.app",
   "name": "TonRally",
-  "iconUrl": "https://your-app-url.com/icon.png",
-  "termsOfUseUrl": "https://your-app-url.com/terms",
-  "privacyPolicyUrl": "https://your-app-url.com/privacy"
+  "iconUrl": "https://tonrally.web.app/icon.png"
 }
