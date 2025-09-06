@@ -25,7 +25,7 @@ export default function ProfileClientPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!userData) return;
+    if (!userData?.uid) return;
     setLoading(true);
     const q = query(
       collection(db, 'transactions'),
@@ -49,7 +49,7 @@ export default function ProfileClientPage() {
     });
 
     return () => unsubscribe();
-  }, [userData]);
+  }, [userData?.uid]);
   
   const getStatusBadgeVariant = (status: Transaction['status']) => {
     switch (status) {
