@@ -2,30 +2,48 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Users Collection
-    // - Public can read for leaderboard.
-    // - Authenticated users can read/update their own data.
-    // - Super admins have full read/write access.
+  
+    // Users collection
+    // READ: Anyone can read the list of users for the leaderboard.
+    // WRITE: Only authenticated users can create their own user document
+    //        and update their own non-sensitive data.
+    //        Super admins have broader write access.
     match /users/{userId} {
-      // Public read access for leaderboard
-      allow list: if true;
-      allow get: if request.auth != null;
-
-      // Allow users to update their own tonAddress
-      allow update: if request.auth.uid == userId && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tonAddress', 'updatedAt']);
-
-      // Super admins can create, update, and delete any user document
-      allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin';
+      allow read: if true;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && (
+        request.auth.uid == userId &&
+        isUpdatingOwnData(request.resource.data)
+      ) || isSuperAdmin(request.auth.uid);
+      allow delete: if false; // Users should not be deleted
     }
 
-    // Transactions Collection
-    // - Only super admins can create transactions.
-    // - Authenticated users can read their own transactions.
-    // - Super admins can read all transactions.
+    // Transactions collection
+    // READ: Users can only read their own transactions.
+    //       Super admins can read all transactions.
+    // WRITE: Only super admins can create transactions (payouts).
     match /transactions/{transactionId} {
-        allow read: if request.auth != null && (resource.data.uid == request.auth.uid || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin');
-        allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin';
+      allow read: if request.auth != null && (
+        request.auth.uid == resource.data.uid || 
+        isSuperAdmin(request.auth.uid)
+      );
+      allow create: if request.auth != null && isSuperAdmin(request.auth.uid);
+      allow update, delete: if request.auth != null && isSuperAdmin(request.auth.uid);
+    }
+    
+    // Helper function to check if the user is a super_admin
+    function isSuperAdmin(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.role == 'super_admin';
+    }
+    
+    // Helper function to check which fields a user is allowed to update on their own document.
+    // This prevents a user from giving themselves points or a new role.
+    function isUpdatingOwnData(data) {
+       return !(
+        'points' in data || 
+        'totalEarnedTon' in data || 
+        'role' in data
+       );
     }
   }
 }
